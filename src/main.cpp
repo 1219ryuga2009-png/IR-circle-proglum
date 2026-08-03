@@ -3,13 +3,15 @@
 
 
 
+#define Start 0xAA
+#define End 0xFF
 #define outputpin 6
 //========================
 // EMAフィルター
 //========================
-const float EMA_ALPHA = 0.3;      // 0.1～0.5くらいで調整
+/* const float EMA_ALPHA = 0.3;      // 0.1～0.5くらいで調整
 float emaValue[16] = {0};
-bool emaInitialized = false;
+bool emaInitialized = false; */
 float deg = 0;
 
 // センサーのピン番号
@@ -18,8 +20,23 @@ const float sensorCrct[16] = {1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0 , 1.0, 1.0, 1.0,
 
 // 各センサーが配置されている物理的な角度（ラジアン）
 const float sensorAngles[16] = { 
-  180.0 * PI / 180.0,  //index8
-  202.5 * PI / 180.0,   // index 9
+  180.0 * PI / 180.0,
+  157.5 * PI / 180.0, 
+  135.0 * PI / 180.0,
+  112.5 * PI / 180.0,
+  90.0 * PI / 180.0,
+  67.5 * PI / 180.0,
+  45.0 * PI / 180.0,
+  22.5 * PI / 180.0,
+  0.0 * PI / 180.0,
+  337.5 * PI / 180.0,
+  315.0 * PI / 180.0,
+  292.5 * PI / 180.0,
+  270.0 * PI / 180.0,
+  247.5 * PI / 180.0,
+  225.0 * PI / 180.0,
+   //index8 
+/*   202.5 * PI / 180.0,   // index 9
   225.0 * PI / 180.0,   // index 10
   247.5 * PI / 180.0,   // index 11
   270.0 * PI / 180.0,   // index 12
@@ -33,29 +50,36 @@ const float sensorAngles[16] = {
   90.0 * PI / 180.0,     // index 4
   112.5 * PI / 180.0,    // index 5
   135.0 * PI / 180.0,    // index 6
-  157.5 * PI / 180.0,   // index 7
+  157.5 * PI / 180.0 */   // index 7
 };
 
-void sendint16_t(int16_t v3 )
+void sendint16_t(uint16_t v3 )
 {
   uint8_t v2 = (v3 >> 8) & 0xFF;
   uint8_t v1 = 0xFF & v3;
+  if (v1 == Start || v1 == End)
+  {
+    v1--;
+  }
+  
   Serial1.write(v1);
   Serial1.write(v2);
-
 }
 
 
 
 void setup() {
   Serial.begin(115200);
+  Serial1.begin(115200);
   //Serial.println("START");
   analogWriteResolution(10);
   analogReadResolution(10);
-  for (int i = 0; i < 16; i++) {
+  pinMode(LED_BUILTIN, OUTPUT);
+  digitalWrite(LED_BUILTIN, HIGH);
+/*   for (int i = 0; i < 16; i++) {
     pinMode(sensorPins[i], INPUT);
-    emaValue[i] = 0;
-  }
+    emaValue[i] = 0; 
+  }*/
 }
 
 void loop()
@@ -71,13 +95,13 @@ void loop()
   int rawValue = analogRead(sensorPins[i]);
   
   // 初回だけ現在値で初期化
-  if(!emaInitialized){
+/*   if(!emaInitialized){
     emaValue[i] = rawValue;
-    }
+    } */
   
 // EMAフィルター
-  emaValue[i] = EMA_ALPHA * rawValue
-            + (1.0 - EMA_ALPHA) * emaValue[i]; 
+/*   emaValue[i] = EMA_ALPHA * rawValue
+            + (1.0 - EMA_ALPHA) * emaValue[i]; */ 
 
 // フィルター後の値を使用
   float weight = 1023.0 - rawValue; //emaValue[i]
@@ -97,14 +121,16 @@ void loop()
       maxIndex = i;
     }
   }
-  emaInitialized = true;
-  Serial.print(strengthSum);
+ // emaInitialized = true;
+  Serial.println(strengthSum);
   Serial.print("  ");
   
   int write_value = 0; // デフォルト（無反応時）
 
   // 一定以上の反応がある場合のみ計算
-  if (strengthSum > 100) 
+  Serial1.write(Start);
+
+  if (strengthSum > 70) 
   { 
 /*     if(strengthSum > 3100) {
       digitalWrite(resetpin, LOW);
@@ -147,20 +173,23 @@ void loop()
    // Serial.print(write_value);
     Serial.print("  "); 
     
+    
     // シリアル表示用
      deg = adjustedAngle * 180.0 / PI;
     //Serial.print("Real Degree: ");
     Serial.println(deg); 
     sendint16_t(deg);
+    Serial1.write( uint8_t(uint8_t(strengthSum) & 0xFF) );
   }
   else
   
     {
 /*     write_value = 1023;
-    Serial.println(write_value); */
+    Serial.println(write_value);  */
     sendint16_t(0b1111111111);
+    Serial1.write(0b11110000);
     }
+  Serial1.write(End);
   
  // analogWrite(outputpin, write_value);
-  
 } 
